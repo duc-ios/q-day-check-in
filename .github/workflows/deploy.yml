@@ -1,0 +1,37 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Inject secrets into index.html
+        run: |
+          sed -i "s|__MS_FORM_URL__|${{ secrets.MS_FORM_URL }}|g" index.html
+          sed -i "s|__MS_CLIENT_ID__|${{ secrets.MS_CLIENT_ID }}|g" index.html
+          sed -i "s|__MS_TENANT_ID__|${{ secrets.MS_TENANT_ID }}|g" index.html
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v4
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: '.'
+
+      - name: Deploy to Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

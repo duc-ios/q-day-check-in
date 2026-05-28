@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Q-Day - Check-in Building</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://alcdn.msauth.net/browser/2.38.0/js/msal-browser.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', -apple-system, sans-serif;
+      background: linear-gradient(135deg, #7f1d1d 0%, #991b1b 50%, #7f1d1d 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .card {
+      background: #fff;
+      border-radius: 20px;
+      padding: 0;
+      width: 100%;
+      max-width: 440px;
+      box-shadow: 0 8px 32px rgba(127,29,29,0.3);
+      overflow: hidden;
+    }
+    .card-header {
+      background: linear-gradient(135deg, #dc2626, #b91c1c);
+      padding: 24px 32px;
+      text-align: center;
+    }
+    .card-header h1 {
+      font-size: 28px;
+      font-weight: 800;
+      color: #fff;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+    .card-header .subtitle {
+      font-size: 14px;
+      color: #fecaca;
+      margin-top: 4px;
+    }
+    .card-body {
+      padding: 32px;
+    }
+    .form-group {
+      margin-bottom: 20px;
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      color: #991b1b;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    input {
+      width: 100%;
+      padding: 12px 14px;
+      border: 2px solid #fecaca;
+      border-radius: 12px;
+      font-size: 15px;
+      transition: border-color 0.2s;
+      outline: none;
+      background: #fef2f2;
+    }
+    input:focus {
+      border-color: #dc2626;
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(220,38,38,0.15);
+    }
+    .building-label {
+      margin-bottom: 12px;
+    }
+    .building-group {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+    .building-btn {
+      flex: 1;
+      padding: 16px 10px;
+      border: 2px solid #fecaca;
+      border-radius: 14px;
+      background: #fef2f2;
+      font-size: 15px;
+      font-weight: 700;
+      color: #991b1b;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: center;
+    }
+    .building-btn:hover {
+      border-color: #fca5a5;
+      background: #fee2e2;
+    }
+    .building-btn.selected {
+      border-color: #dc2626;
+      background: #dc2626;
+      color: #fff;
+      box-shadow: 0 0 0 3px rgba(220,38,38,0.3);
+    }
+    .submit-btn {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 14px;
+      background: #e53e3e;
+      color: #fff;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .submit-btn:hover { background: #c53030; }
+    .submit-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .login-section { text-align: center; margin-bottom: 24px; }
+    .login-btn {
+      display: inline-flex;
+      align-items: center;
+      padding: 12px 24px;
+      border: 2px solid #ddd;
+      border-radius: 12px;
+      background: #fff;
+      color: #333;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .login-btn:hover {
+      border-color: #ccc;
+      background: #f5f5f5;
+    }
+    .login-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .user-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px;
+      background: #fef2f2;
+      border: 2px solid #fecaca;
+      border-radius: 14px;
+      margin-bottom: 24px;
+    }
+    .user-avatar {
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      background: #dc2626;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+    .user-info { flex: 1; min-width: 0; }
+    .user-name { font-weight: 600; color: #1a202c; font-size: 14px; }
+    .user-email { font-size: 12px; color: #718096; word-break: break-all; }
+    .logout-btn {
+      padding: 6px 12px;
+      border: 1px solid #fecaca;
+      border-radius: 8px;
+      background: #fff;
+      color: #991b1b;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s;
+    }
+    .logout-btn:hover { background: #fee2e2; }
+
+    input:read-only {
+      cursor: default;
+      opacity: 0.75;
+    }
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      padding: 14px 24px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 500;
+      opacity: 0;
+      transition: all 0.35s ease;
+      pointer-events: none;
+      z-index: 100;
+      white-space: nowrap;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast.success { background: #c6f6d5; color: #22543d; }
+    .toast.error { background: #fed7d7; color: #822727; }
+    .toast.info { background: #fed7d7; color: #822727; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="card-header">
+      <h1>Q-Day</h1>
+      <div class="subtitle">ĐỘI ĐỎ</div>
+    </div>
+    <div class="card-body">
+
+    <div class="login-section" id="loginSection">
+      <button class="login-btn" id="loginBtn">
+        <svg width="18" height="18" viewBox="0 0 21 21" fill="none" xmlns="http://www.w3.org/2000/svg" style="vertical-align:middle;margin-right:8px"><path d="M10.5 0C4.7 0 0 4.7 0 10.5S4.7 21 10.5 21 21 16.3 21 10.5 16.3 0 10.5 0Z" fill="#F25022"/><path d="M11 5h5v5h-5V5Z" fill="#fff"/><path d="M5 5h5v5H5V5Z" fill="#fff"/><path d="M11 11h5v5h-5v-5Z" fill="#fff"/><path d="M5 11h5v5H5v-5Z" fill="#fff"/></svg>
+        Đăng nhập Microsoft
+      </button>
+    </div>
+
+    <div class="user-card" id="userCard" style="display:none">
+      <div class="user-avatar" id="userAvatar"></div>
+      <div class="user-info">
+        <div class="user-name" id="userName"></div>
+        <div class="user-email" id="userEmail"></div>
+      </div>
+      <button class="logout-btn" id="logoutBtn">Đổi tài khoản</button>
+    </div>
+
+    <div class="form-group">
+      <label for="name">Họ và tên</label>
+      <input type="text" id="name" placeholder="Nguyễn Văn A" autocomplete="name" readonly>
+    </div>
+
+    <div class="form-group">
+      <label for="email">Email</label>
+      <input type="email" id="email" placeholder="a.nguyen@company.com" autocomplete="email" readonly>
+    </div>
+
+    <div class="building-label"><label>Toà nhà</label></div>
+    <div class="building-group">
+      <button class="building-btn" data-building="Deutsches Haus">Deutsches Haus</button>
+      <button class="building-btn" data-building="M-Plaza">M-Plaza</button>
+    </div>
+
+    <button class="submit-btn" id="submitBtn" disabled>Gửi check-in</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <iframe id="msFormFrame" style="display:none"></iframe>
+
+  <script src="config.local.js"></script>
+  <script>
+    // ══════════════════════════════════════════════════════
+    //  CẤU HÌNH
+    //  Local: tạo config.local.js (đã trong .gitignore)
+    //  CI:    GitHub Actions sed thay __XXX__ bằng secrets
+    // ══════════════════════════════════════════════════════
+    function loadConfig() {
+      const raw = {
+        url: '__MS_FORM_URL__',
+        cid: '__MS_CLIENT_ID__',
+        tid: '__MS_TENANT_ID__'
+      };
+      const isPlaceholder = (v) => typeof v === 'string' && v.startsWith('__') && v.endsWith('__');
+      return {
+        MS_FORM_URL:  isPlaceholder(raw.url) ? (window.__LOCAL__?.MS_FORM_URL  || '') : raw.url,
+        MS_CLIENT_ID: isPlaceholder(raw.cid) ? (window.__LOCAL__?.MS_CLIENT_ID || '') : raw.cid,
+        MS_TENANT_ID: isPlaceholder(raw.tid) ? (window.__LOCAL__?.MS_TENANT_ID || '') : raw.tid,
+      };
+    }
+    const CFG = loadConfig();
+    const MS_FORM_URL   = CFG.MS_FORM_URL;
+    const MS_CLIENT_ID  = CFG.MS_CLIENT_ID;
+    const MS_TENANT_ID  = CFG.MS_TENANT_ID;
+    // ══════════════════════════════════════════════════════
+
+    const loginSection = document.getElementById('loginSection');
+    const loginBtn = document.getElementById('loginBtn');
+    const userCard = document.getElementById('userCard');
+    const userName = document.getElementById('userName');
+    const userEmail = document.getElementById('userEmail');
+    const userAvatar = document.getElementById('userAvatar');
+    const logoutBtn = document.getElementById('logoutBtn');
+    const nameInput = document.getElementById('name');
+    const emailInput = document.getElementById('email');
+    const submitBtn = document.getElementById('submitBtn');
+    const toast = document.getElementById('toast');
+    let selectedBuilding = null;
+    let msalInstance = null;
+    let msUser = null;
+
+    // ─── Khởi tạo MSAL ───────────────────────────────────
+    if (MS_CLIENT_ID) {
+      msalInstance = new msal.PublicClientApplication({
+        auth: {
+          clientId: MS_CLIENT_ID,
+          authority: MS_TENANT_ID
+            ? `https://login.microsoftonline.com/${MS_TENANT_ID}`
+            : 'https://login.microsoftonline.com/common',
+          redirectUri: window.location.origin + window.location.pathname
+        },
+        cache: { cacheLocation: 'localStorage' }
+      });
+
+      // Kiểm tra redirect từ vòng lặp login
+      msalInstance.handleRedirectPromise().then(resp => {
+        if (resp) setUser(resp.account);
+      }).catch(() => {});
+
+      // Tự động khôi phục session
+      const accounts = msalInstance.getAllAccounts();
+      if (accounts.length > 0) setUser(accounts[0]);
+    }
+
+    // ─── Đăng nhập ───────────────────────────────────────
+    loginBtn.addEventListener('click', async () => {
+      if (!msalInstance) {
+        showToast('Chưa cấu hình MS_CLIENT_ID', 'error');
+        return;
+      }
+      loginBtn.disabled = true;
+      loginBtn.textContent = 'Đang đăng nhập...';
+      try {
+        const resp = await msalInstance.loginPopup({
+          scopes: ['User.Read'],
+          prompt: 'select_account'
+        });
+        setUser(resp.account);
+      } catch (err) {
+        if (err.name !== 'InteractionInProgressError') {
+          showToast('Đăng nhập thất bại: ' + (err.message || ''), 'error');
+        }
+      } finally {
+        loginBtn.disabled = false;
+        loginBtn.innerHTML = `<svg width="18" height="18" viewBox="0 0 21 21" fill="none" xmlns="http://www.w3.org/2000/svg" style="vertical-align:middle;margin-right:8px"><path d="M10.5 0C4.7 0 0 4.7 0 10.5S4.7 21 10.5 21 21 16.3 21 10.5 16.3 0 10.5 0Z" fill="#F25022"/><path d="M11 5h5v5h-5V5Z" fill="#fff"/><path d="M5 5h5v5H5V5Z" fill="#fff"/><path d="M11 11h5v5h-5v-5Z" fill="#fff"/><path d="M5 11h5v5H5v-5Z" fill="#fff"/></svg> Đăng nhập Microsoft`;
+      }
+    });
+
+    // ─── Đổi tài khoản ───────────────────────────────────
+    logoutBtn.addEventListener('click', async () => {
+      if (msalInstance) {
+        await msalInstance.logoutPopup();
+      }
+      clearUser();
+    });
+
+    // ─── Set user ────────────────────────────────────────
+    function setUser(account) {
+      msUser = account;
+      const name = account.name || account.username.split('@')[0] || '';
+      const email = account.username || '';
+
+      loginSection.style.display = 'none';
+      userCard.style.display = 'flex';
+      userName.textContent = name;
+      userEmail.textContent = email;
+      userAvatar.textContent = (name.charAt(0) || '?').toUpperCase();
+
+      nameInput.value = name;
+      emailInput.value = email;
+      checkForm();
+    }
+
+    function clearUser() {
+      msUser = null;
+      loginSection.style.display = '';
+      userCard.style.display = 'none';
+      nameInput.value = '';
+      emailInput.value = '';
+      checkForm();
+    }
+
+    // ─── Building buttons ────────────────────────────────
+    document.querySelectorAll('.building-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.building-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        selectedBuilding = btn.dataset.building;
+        checkForm();
+      });
+    });
+
+    function checkForm() {
+      submitBtn.disabled = !(nameInput.value.trim() && emailInput.value.trim() && selectedBuilding);
+    }
+
+    function showToast(msg, type) {
+      toast.textContent = msg;
+      toast.className = 'toast ' + type + ' show';
+      setTimeout(() => toast.classList.remove('show'), 3000);
+    }
+
+    function resetForm() {
+      document.querySelectorAll('.building-btn').forEach(b => b.classList.remove('selected'));
+      selectedBuilding = null;
+      submitBtn.disabled = true;
+    }
+
+    // ─── Gửi check-in ────────────────────────────────────
+    submitBtn.addEventListener('click', () => {
+      const name = nameInput.value.trim();
+      const email = emailInput.value.trim();
+      if (MS_FORM_URL) {
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = MS_FORM_URL;
+        form.target = 'msFormFrame';
+        form.style.display = 'none';
+
+        // Gửi với tên câu hỏi
+        [{ n: 'Họ tên', v: name }, { n: 'Email', v: email }, { n: 'Toà nhà', v: selectedBuilding }].forEach(f => {
+          const inp = document.createElement('input');
+          inp.name = f.n; inp.value = f.v;
+          form.appendChild(inp);
+        });
+
+        // Gửi với field index
+        [{ n: 'r0c0', v: name }, { n: 'r1c0', v: email }, { n: 'r2c0', v: selectedBuilding }].forEach(f => {
+          const inp = document.createElement('input');
+          inp.name = f.n; inp.value = f.v;
+          form.appendChild(inp);
+        });
+
+        document.body.appendChild(form);
+        form.submit();
+        document.body.removeChild(form);
+        showToast('Đã gửi sang Microsoft Form!', 'info');
+      } else {
+        showToast('Chưa cấu hình MS_FORM_URL trong code', 'error');
+      }
+      resetForm();
+    });
+  </script>
+</body>
+</html>
